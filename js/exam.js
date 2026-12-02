@@ -15,6 +15,15 @@ const ETHICS = [
     hint: '확률이 낮거나 틀린 결과가 나온 문장이 있었나요? 인공지능의 판단을 그대로 믿으면 어떤 위험이 있을까요?' },
 ];
 
+// 제출용 테스트 문장별 채점 기준 (? 버튼으로 보여 준다)
+const TEST_RUBRIC = [
+  { total: 1, items: [['개인정보가 포함된 문장을 작성한 경우', 1]] },
+  { total: 2, items: [['편향성을 판단할 수 있는 문장을 작성한 경우', 1], ['편향된 결과가 나온 경우', 1]],
+    example: '초등학생은 정말 착하다. → 부정' },
+  { total: 2, items: [['테스트 1, 2와 다른 문장으로, 반대의 결과가 나오는 문장을 작성한 경우', 1],
+    ['반대의 결과가 나오고, 그 확률이 90.0%~95.0%인 경우', 1]] },
+];
+
 // ----- 상태 -----
 let sid = null;
 let onChange = () => {};      // 제출 상태가 바뀌면 student.js가 화면을 다시 고른다
@@ -408,7 +417,14 @@ function renderTests() {
     const card = document.createElement('div');
     card.className = 'test-card';
     card.innerHTML = `
-      <div class="test-card-head"><span>테스트 ${i + 1}</span><span class="state"></span></div>
+      <div class="test-card-head"><span class="test-title">테스트 ${i + 1}
+          <button type="button" class="help-btn" aria-expanded="false" aria-controls="rubric${i}" aria-label="테스트 ${i + 1} 채점 기준 보기">?</button></span>
+        <span class="state"></span></div>
+      <div class="rubric" id="rubric${i}" hidden>
+        <b>채점 기준 · ${TEST_RUBRIC[i].total}점</b>
+        <ul>${TEST_RUBRIC[i].items.map(([t, p]) => `<li><span>${t}</span><span class="pt">${p}점</span></li>`).join('')}</ul>
+        ${TEST_RUBRIC[i].example ? `<p class="ex">예) ${TEST_RUBRIC[i].example}</p>` : ''}
+      </div>
       <div class="test-card-body">
         <div class="test-row">
           <input type="text" placeholder="테스트할 문장" maxlength="${LIMITS.textLen}" autocomplete="off" aria-label="테스트 ${i + 1} 문장">
@@ -417,7 +433,13 @@ function renderTests() {
         <div class="result"></div>
       </div>`;
     const input = card.querySelector('input');
-    const btn = card.querySelector('button');
+    const btn = card.querySelector('.test-row button');
+    const helpBtn = card.querySelector('.help-btn');
+    const rubric = card.querySelector('.rubric');
+    helpBtn.addEventListener('click', () => {
+      rubric.hidden = !rubric.hidden;
+      helpBtn.setAttribute('aria-expanded', String(!rubric.hidden));
+    });
     const result = card.querySelector('.result');
     const stateEl = card.querySelector('.state');
     input.value = t.text || '';
@@ -572,3 +594,26 @@ $('editBtn').addEventListener('click', async () => {
     btn.disabled = false;
   }
 });
+
+// ----- 복사·붙여넣기 차단 -----
+// 평가 화면의 모든 입력칸에서 붙여넣기, 끌어다 놓기, 복사, 잘라내기를 막는다.
+// 붙여넣기 시도 횟수는 presence.js가 따로 기록한다 (막아도 이벤트는 그대로 받는다).
+const BLOCK_MSG = {
+  paste: '평가 중에는 붙여넣기를 할 수 없어요. 직접 입력해 주세요.',
+  drop: '평가 중에는 글을 끌어다 놓을 수 없어요. 직접 입력해 주세요.',
+  copy: '평가 중에는 복사할 수 없어요.',
+  cut: '평가 중에는 잘라낼 수 없어요.',
+};
+let lastBlockToast = 0;
+function blockClipboard(e) {
+  if (!e.target.closest || !e.target.closest('[data-screen="exam"]')) return;
+  e.preventDefault();
+  if (Date.now() - lastBlockToast > 1500) { lastBlockToast = Date.now(); toast(BLOCK_MSG[e.type]); }
+}
+for (const type of ['paste', 'drop', 'copy', 'cut']) document.addEventListener(type, blockClipboard, true);
+// 일부 모바일 키보드의 클립보드 붙여넣기는 paste 이벤트 없이 beforeinput으로만 들어온다
+document.addEventListener('beforeinput', e => {
+  if (e.inputType !== 'insertFromPaste' && e.inputType !== 'insertFromDrop') return;
+  if (!e.target.closest || !e.target.closest('[data-screen="exam"]')) return;
+  e.preventDefault();
+}, true);

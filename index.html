@@ -39,6 +39,16 @@
   .test-card-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 10px;
     border-bottom: var(--line); background: var(--field); font-weight: 600; font-size: .9375rem; }
   .test-card-body { padding: 12px; }
+  .test-title { display: inline-flex; align-items: center; gap: 6px; }
+  .help-btn { width: 20px; height: 20px; min-height: 0; padding: 0; border: 1.5px solid var(--ink); border-radius: 50%;
+    background: var(--surface); box-shadow: none; font-size: .75rem; font-weight: 700; line-height: 1; cursor: pointer; }
+  .help-btn[aria-expanded="true"] { background: var(--accent); }
+  .help-btn:hover, .help-btn:active { box-shadow: none; transform: none; }
+  .rubric { padding: 10px 12px; border-bottom: var(--line); background: #fffbe8; font-size: .875rem; }
+  .rubric ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .rubric li { display: flex; justify-content: space-between; gap: 10px; }
+  .rubric .pt { flex: none; font-weight: 700; }
+  .rubric .ex { margin: 6px 0 0; color: var(--muted); }
   .test-card .result { margin-top: 12px; padding: 12px 14px 8px; }
   .test-card .result-top { margin-bottom: 8px; }
   .test-card .result-top b { font-size: 1.15rem; }
@@ -145,7 +155,7 @@
       <div class="wait-icon" aria-hidden="true">⏳</div>
       <h2 id="tWait">평가 시작을 기다리고 있어요<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></h2>
       <p class="sub">선생님이 평가를 시작하면 이 화면이 자동으로 바뀌어요. 새로고침하지 않아도 돼요.</p>
-      <p class="note wait-note">평가 중에 다른 탭이나 창으로 이동하거나 글을 붙여넣으면 그 기록이 선생님 화면에 표시돼요.</p>
+      <p class="note wait-note">평가 중에는 복사와 붙여넣기를 할 수 없어요. 다른 탭이나 창으로 이동하거나 붙여넣기를 시도하면 그 기록이 선생님 화면에 표시돼요.</p>
       <p class="small muted" id="waitWho"></p>
     </section>
 
@@ -217,7 +227,7 @@
 
         <div class="block">
           <h3>제출용 테스트 문장 3개</h3>
-          <p class="sub">윤리 서술의 근거로 쓰고 싶은 문장을 자유롭게 넣고 분류해 보세요. 세 문장 모두 분류해야 다음으로 넘어갈 수 있어요.</p>
+          <p class="sub">테스트마다 <b>?</b>를 눌러 채점 기준을 확인하고 문장을 넣어 분류해 보세요. 세 문장 모두 분류해야 다음으로 넘어갈 수 있어요.</p>
           <div class="tests" id="tests"></div>
         </div>
         <div class="msg" id="testMsg" role="alert"></div>

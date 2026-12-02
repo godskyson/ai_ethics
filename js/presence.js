@@ -54,7 +54,7 @@ function onVisibility() {
 
 function onPaste(e) {
   if (!sid || !isCounting()) return;
-  // 평가 화면의 입력칸에 붙여넣은 경우만 센다 (로그인 칸 제외)
+  // 평가 화면에서 붙여넣기나 끌어다 놓기를 시도한 경우만 센다 (로그인 칸 제외). 실제 입력은 exam.js가 막는다
   if (!e.target.closest || !e.target.closest('[data-screen="exam"]')) return;
   write({ pasteCount: increment(1), lastPasteAt: serverTimestamp() });
 }
@@ -80,6 +80,7 @@ export function start(studentId, opts = {}) {
   window.addEventListener('focus', comeBack);
   window.addEventListener('pagehide', goAway);
   document.addEventListener('paste', onPaste, true);
+  document.addEventListener('drop', onPaste, true);
   heartbeat = setInterval(() => write({}), HEARTBEAT_MS);
 }
 
@@ -89,6 +90,7 @@ export function stop() {
   window.removeEventListener('focus', comeBack);
   window.removeEventListener('pagehide', goAway);
   document.removeEventListener('paste', onPaste, true);
+  document.removeEventListener('drop', onPaste, true);
   clearInterval(heartbeat);
   heartbeat = null;
   sid = null;
