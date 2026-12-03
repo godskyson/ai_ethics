@@ -52,10 +52,13 @@ function onVisibility() {
   if (document.visibilityState === 'hidden') goAway(); else comeBack();
 }
 
-function onPaste(e) {
+function onPaste(e) { notePaste(e.target); }
+
+// 붙여넣기 시도 1회를 기록한다. exam.js가 키보드 클립보드·자동 완성으로 한꺼번에 넣은 입력을 막을 때도 부른다.
+export function notePaste(target) {
   if (!sid || !isCounting()) return;
   // 평가 화면에서 붙여넣기나 끌어다 놓기를 시도한 경우만 센다 (로그인 칸 제외). 실제 입력은 exam.js가 막는다
-  if (!e.target.closest || !e.target.closest('[data-screen="exam"]')) return;
+  if (!target || !target.closest || !target.closest('[data-screen="exam"]')) return;
   write({ pasteCount: increment(1), lastPasteAt: serverTimestamp() });
 }
 

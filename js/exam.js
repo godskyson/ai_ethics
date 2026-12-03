@@ -2,6 +2,7 @@
 // 진행 상태는 progress/{sid}에 자동 저장되고, 다시 로그인하면 이어서 한다.
 import { db, ref, get, update, serverTimestamp, increment, isPermissionDenied } from './firebase.js';
 import { COLORS, splitItems, train, predict, toTestRecord, tokenize } from './classifier.js';
+import { notePaste } from './presence.js';
 import { MIN_CHARS, LIMITS, debounce, escapeHtml, showError, fmtTime, confirmDialog, toast } from './common.js';
 
 const $ = id => document.getElementById(id);
@@ -32,6 +33,9 @@ let loading = null;
 let minChars = MIN_CHARS;
 let model = null;
 let data = emptyData();
+// 제출한 뒤 수정하기를 누른 상태. 이때도 progress의 submitted는 true로 두어서,
+// 다시 제출하지 않은 채 평가가 끝나도 '제출'로 남는다 (교사 화면은 step < 6으로 '수정 중'을 알 수 있다).
+let editing = false;
 
 function emptyData() {
   return {
@@ -62,7 +66,7 @@ function normalize(p) {
 // ----- 외부에 공개하는 함수 -----
 export function init(opts) { onChange = opts.onChange || onChange; }
 export function isLoaded() { return loaded; }
-export function isSubmitted() { return data.submitted; }
+export function isSubmitted() { return data.submitted && !editing; } // 제출 완료 화면을 보여 줄지
 
 export function load(studentId) {
   if (loading && sid === studentId) return loading;
@@ -74,6 +78,7 @@ export function load(studentId) {
     ]);
     minChars = Number(mc) || MIN_CHARS;
     data = normalize(p);
+    editing = data.submitted && data.step !== 6; // 수정하던 중에 새로고침한 경우
     model = null;
     renderAll();
     let step = Math.min(Math.max(data.step, 1), 5);
@@ -84,7 +89,7 @@ export function load(studentId) {
     current = 0;
     if (step === 5) renderSummary();
     go(step, { save: false });
-    if (data.submitted) renderDone();
+    if (data.submitted && !editing) renderDone();
     loaded = true;
   })();
   loading.catch(() => { loading = null; });
@@ -97,6 +102,7 @@ export function unload() {
   loading = null;
   sid = null;
   data = emptyData();
+  editing = false;
   model = null;
   setSaveText('');
 }
@@ -551,6 +557,7 @@ $('submitBtn').addEventListener('click', async () => {
     });
     data.ethics = ethics;
     data.submitted = true;
+    editing = false;
     data.submittedAt = Date.now();
     data.submitCount++;
     renderDone();
@@ -581,8 +588,9 @@ $('editBtn').addEventListener('click', async () => {
   const btn = $('editBtn');
   btn.disabled = true;
   try {
-    await saveAwait({ submitted: false, step: 5 });
-    data.submitted = false;
+    // submitted는 true로 둔다: 다시 제출하지 않고 평가가 끝나도 제출한 것으로 남게 한다
+    await saveAwait({ step: 5 });
+    editing = true;
     renderSummary();
     current = 0;
     go(5, { save: false });
@@ -616,3 +624,61 @@ document.addEventListener('beforeinput', e => {
   if (!e.target.closest || !e.target.closest('[data-screen="exam"]')) return;
   e.preventDefault();
 }, true);
+
+// ----- 한 번에 많이 들어오는 입력 차단 -----
+// 태블릿·스마트폰 키보드의 클립보드나 자동 완성으로 넣은 글은 paste 이벤트 없이 일반 입력으로 들어온다.
+// 사람이 치면 한 번에 1~2글자씩 들어오므로, 한 번에 BULK_CHARS자 이상 들어오면 되돌리고 붙여넣기 시도로 센다.
+const BULK_CHARS = 5;
+const lastValue = new WeakMap(); // 입력칸마다 마지막으로 허용한 값
+
+const isExamField = el => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')
+  && el.closest && el.closest('[data-screen="exam"]');
+
+// 한 번의 입력으로 새로 들어온 글자 수 (앞뒤로 같은 부분을 빼고 남은 길이)
+function insertedLength(before, after) {
+  let p = 0;
+  const max = Math.min(before.length, after.length);
+  while (p < max && before[p] === after[p]) p++;
+  let s = 0;
+  while (s < max - p && before[before.length - 1 - s] === after[after.length - 1 - s]) s++;
+  return after.length - p - s;
+}
+
+const remember = e => { if (isExamField(e.target)) lastValue.set(e.target, e.target.value); };
+document.addEventListener('focusin', remember, true);
+document.addEventListener('beforeinput', e => {
+  if (!isExamField(e.target)) return;
+  // 바뀌기 직전 값을 기억한다 (코드로 값을 채운 경우에도 항상 최신 값과 비교하도록)
+  lastValue.set(e.target, e.target.value);
+  // 되돌리기·다시 하기는 이미 쓴 글이므로 허용한다
+  if (e.inputType.startsWith('history')) return;
+  // 미리 알 수 있는 경우(추천 단어 선택 등)는 들어오기 전에 막는다
+  if (e.cancelable && typeof e.data === 'string' && e.data.length >= BULK_CHARS
+      && (e.inputType === 'insertText' || e.inputType === 'insertReplacementText')) {
+    e.preventDefault();
+    blockedBulk(e.target);
+  }
+}, true);
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!isExamField(el)) return;
+  const before = lastValue.has(el) ? lastValue.get(el) : el.value;
+  if (!(e.inputType || '').startsWith('history') && insertedLength(before, el.value) >= BULK_CHARS) {
+    // 이미 들어온 경우(조합 입력 등)는 되돌리고, 저장 처리기에 전달하지 않는다
+    const pos = Math.min(el.selectionStart ?? before.length, before.length);
+    el.value = before;
+    try { el.setSelectionRange(pos, pos); } catch {}
+    e.stopImmediatePropagation();
+    blockedBulk(el);
+    return;
+  }
+  lastValue.set(el, el.value);
+}, true);
+
+function blockedBulk(el) {
+  notePaste(el);
+  if (Date.now() - lastBlockToast > 1500) {
+    lastBlockToast = Date.now();
+    toast('평가 중에는 클립보드나 자동 완성으로 한꺼번에 넣을 수 없어요. 직접 입력해 주세요.');
+  }
+}

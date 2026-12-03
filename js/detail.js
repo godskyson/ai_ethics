@@ -23,7 +23,9 @@ export function makeRow(sid, classId, p, pr, now = null) {
     away: online && pr.state === 'away',
     step: p ? Math.min(Math.floor(num(p.step)), 6) : 0,
     submitted: !!(p && p.submitted === true),
-    editing: !!(p && p.submitted !== true && num(p.submitCount) > 0),
+    // 수정 중: 제출한 뒤 수정하기를 누른 상태 (제출 표시는 유지되고 step만 5로 돌아간다).
+    // 예전 방식(submitted를 false로 바꾸던 기록)도 함께 알아본다.
+    editing: !!(p && num(p.submitCount) > 0 && (p.submitted === true ? num(p.step) < 6 : true)),
     submitCount: p ? Math.floor(num(p.submitCount)) : 0,
     awayCount: pr ? Math.floor(num(pr.awayCount)) : 0,
     awayMs: pr ? num(pr.awayMs) : 0,

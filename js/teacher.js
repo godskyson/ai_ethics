@@ -211,7 +211,7 @@ function renderGrid(classRows, totalCount) {
       : '<span class="conn on"><i></i>집중</span>';
     const filled = r.submitted ? 6 : r.step;
     const steps = Array.from({ length: 6 }, (_, i) => `<i class="${i < filled ? 'on' : ''}"></i>`).join('');
-    const tag = r.submitted ? '<span class="badge ok">✓ 제출</span>' : r.editing ? '<span class="badge warn">수정 중</span>' : '';
+    const tag = (r.submitted ? '<span class="badge ok">✓ 제출</span>' : '') + (r.editing ? ' <span class="badge warn">수정 중</span>' : '');
     const seen = r.pr && num(r.pr.lastSeen) ? `마지막 신호 ${fmtTime(num(r.pr.lastSeen))}` : '접속 기록 없음';
     const lastAway = r.pr && num(r.pr.lastAwayAt) ? ` · 마지막 이탈 ${fmtTime(num(r.pr.lastAwayAt))}` : '';
     return `<article class="card ${state}" data-sid="${escapeHtml(r.sid)}">
