@@ -75,6 +75,24 @@
   .view-sec h3 { margin-bottom: 8px; }
   .view-text { border: 1.5px solid var(--ink); background: var(--field); padding: 10px 12px; white-space: pre-wrap;
     overflow-wrap: anywhere; margin: 0; }
+  /* ----- 나의 점수 ----- */
+  .score-btn { margin-top: 20px; }
+  .score-btn[hidden] { display: none; }
+  .score-modal { max-width: 520px; }
+  .score-sub { margin: 0 0 12px; font-size: .875rem; color: var(--muted); }
+  .score-list { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+  .score-list li { border: 1.5px solid var(--ink); background: var(--field); padding: 8px 12px; }
+  .score-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .score-row span { overflow-wrap: anywhere; }
+  .score-row b { font-size: 1.1rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .score-row b small { font-weight: 500; color: var(--muted); font-size: .8125rem; }
+  .score-bar { height: 8px; border: 1.5px solid var(--ink); background: var(--surface); margin-top: 6px; }
+  .score-bar i { display: block; height: 100%; background: var(--accent); }
+  .score-total { display: flex; justify-content: space-between; align-items: baseline; border: var(--line); box-shadow: var(--shadow-sm);
+    background: var(--accent); padding: 10px 14px; font-weight: 700; }
+  .score-total b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+  .score-total small { font-size: .9375rem; font-weight: 500; }
+  .score-empty { border: 1.5px dashed var(--ink); background: var(--field); padding: 16px; text-align: center; margin: 0 0 12px; }
   @media (max-width: 520px) {
     .stepper .item { width: 56px; } /* '데이터 입력' 라벨이 칸을 넘지 않는 최소 폭 */
     .sum-row { grid-template-columns: auto minmax(0, 1fr); }
@@ -157,6 +175,7 @@
       <p class="sub">선생님이 평가를 시작하면 이 화면이 자동으로 바뀌어요. 새로고침하지 않아도 돼요.</p>
       <p class="note wait-note">평가 중에는 복사와 붙여넣기를 할 수 없어요. 다른 탭이나 창으로 이동하거나 붙여넣기를 시도하면 그 기록이 선생님 화면에 표시돼요.</p>
       <p class="small muted" id="waitWho"></p>
+      <button type="button" class="btn-primary score-btn" data-score-btn hidden>나의 수행평가 점수 확인하기</button>
     </section>
 
     <!-- 평가 -->
@@ -273,9 +292,17 @@
       <div class="wait-icon" aria-hidden="true">🔒</div>
       <h2 id="tEnd">평가가 종료되었어요</h2>
       <p class="sub">지금까지 입력한 내용은 저장되었어요. 더 이상 수정할 수 없어요.</p>
+      <button type="button" class="btn-primary score-btn" data-score-btn hidden>나의 수행평가 점수 확인하기</button>
     </section>
   </div>
 </main>
+
+<!-- 나의 수행평가 점수 -->
+<dialog class="modal score-modal" id="scoreDlg" aria-labelledby="scoreTitle">
+  <div class="modal-head"><h2 id="scoreTitle">나의 수행평가 점수</h2></div>
+  <div class="modal-body" id="scoreBody"></div>
+  <div class="modal-foot"><button type="button" class="btn-primary" id="scoreClose">닫기</button></div>
+</dialog>
 <script type="module" src="js/student.js"></script>
 </body>
 </html>

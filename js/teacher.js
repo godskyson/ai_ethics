@@ -11,6 +11,7 @@ import { STEP_NAMES, num, makeRow, stepLabel, openDetail, refreshDetail, isDetai
 import * as roster from './roster.js';
 import * as results from './results.js';
 import * as accessLog from './accesslog.js';
+import * as scores from './scores.js';
 
 const $ = id => document.getElementById(id);
 
@@ -85,6 +86,7 @@ function stopDashboard() {
   while (unsubs.length) unsubs.pop()();
   clearInterval(ticker);
   results.stop();
+  scores.stop();
 }
 
 // ----- 학생 한 명의 상태 계산 -----
@@ -122,6 +124,7 @@ function render() {
   renderGrid(rows, all.length);
   if (isDetailOpen()) refreshDetail(); // 열려 있는 상세 창도 실시간으로 갱신
   roster.render(db$.roster, db$.presence);
+  scores.setRoster(db$.roster);
 }
 
 function renderClassBar() {
@@ -348,7 +351,7 @@ $('resetExamBtn').addEventListener('click', async () => {
 });
 
 // ----- 탭 -----
-const tabs = [['tabDash', 'dashView'], ['tabRoster', 'rosterView'], ['tabResults', 'resultsView']];
+const tabs = [['tabDash', 'dashView'], ['tabRoster', 'rosterView'], ['tabResults', 'resultsView'], ['tabScores', 'scoresView']];
 for (const [tabId, viewId] of tabs) {
   $(tabId).addEventListener('click', () => {
     for (const [t, v] of tabs) {
@@ -356,5 +359,6 @@ for (const [tabId, viewId] of tabs) {
       $(v).hidden = v !== viewId;
     }
     if (viewId === 'resultsView') results.start(); // 결과는 탭을 열 때 처음 불러온다
+    if (viewId === 'scoresView') scores.start();
   });
 }

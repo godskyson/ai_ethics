@@ -107,6 +107,33 @@
       ".read": "auth != null && auth.uid === 'kpr1Jp0aItgWbI0ltLyvpRXMTKb2'",
       ".write": "auth != null && auth.uid === 'kpr1Jp0aItgWbI0ltLyvpRXMTKb2'"
     },
+    "scores": {
+      ".read": "auth != null && auth.uid === 'kpr1Jp0aItgWbI0ltLyvpRXMTKb2'",
+      ".write": "auth != null && auth.uid === 'kpr1Jp0aItgWbI0ltLyvpRXMTKb2'",
+      "meta": {
+        ".read": "auth != null",
+        "subject": { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "published": { ".validate": "newData.isBoolean()" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "items": {
+          "$i": {
+            ".validate": "$i.matches(/^[0-9]$/) && newData.hasChildren(['name', 'max'])",
+            "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60" },
+            "max": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      },
+      "students": {
+        "$sid": {
+          ".read": "auth != null && root.child('scores/meta/published').val() === true && root.child('claims/' + auth.uid + '/sid').val() === $sid && root.child('claims/' + auth.uid + '/hash').val() === root.child('pins/' + $sid + '/hash').val()",
+          ".validate": "$sid.matches(/^[1-3](0[1-9]|1[0-9])(0[1-9]|[1-4][0-9])$/)",
+          "updatedAt": { ".validate": "newData.isNumber()" },
+          "$i": { ".validate": "$i.matches(/^[0-9]$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000" }
+        }
+      }
+    },
     "teacherLog": {
       ".read": "auth != null && auth.uid === 'kpr1Jp0aItgWbI0ltLyvpRXMTKb2'",
       ".write": "auth != null && auth.uid === 'kpr1Jp0aItgWbI0ltLyvpRXMTKb2'",

@@ -4,7 +4,7 @@ import {
   signInAnonymously, onAuthStateChanged, onConnection, isPermissionDenied,
   setPersistence, browserSessionPersistence,
 } from './firebase.js';
-import { INITIAL_PIN, isValidSid, isValidPin, classOf, hashPin, showError, toast } from './common.js';
+import { INITIAL_PIN, isValidSid, isValidPin, classOf, hashPin, showError, toast, escapeHtml } from './common.js';
 import * as exam from './exam.js';
 import * as presence from './presence.js';
 
@@ -238,6 +238,11 @@ async function startSession(sid) {
     }
   }));
 
+  // 선생님이 점수를 공개했는지 (공개되면 대기·종료 화면에 '나의 수행평가 점수 확인하기' 버튼이 나타난다)
+  unsubs.push(onValue(ref(db, 'scores/meta/published'), snap => {
+    setScoreButton(snap.val() === true);
+  }, err => { console.error(err); setScoreButton(false); }));
+
   // 화면 이탈·붙여넣기 기록. 횟수는 평가 진행 중이고 아직 제출하지 않았을 때만 센다.
   // 제출 완료한 학생도 '이탈 중' 상태는 교사에게 보이지만 횟수·시간은 늘지 않는다 (수정하기를 누르면 다시 센다).
   presence.start(sid, {
@@ -249,7 +254,50 @@ async function startSession(sid) {
 function stopSession() {
   presence.stop();
   while (unsubs.length) unsubs.pop()();
+  setScoreButton(false);
 }
+
+// ----- 나의 수행평가 점수 -----
+function setScoreButton(on) {
+  document.querySelectorAll('[data-score-btn]').forEach(b => { b.hidden = !on; });
+  if (!on && $('scoreDlg').open) $('scoreDlg').close();
+}
+
+async function openScores() {
+  const sid = state.sid;
+  if (!sid) return;
+  const body = $('scoreBody');
+  body.innerHTML = '<p class="loading">불러오는 중<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></p>';
+  $('scoreDlg').showModal();
+  try {
+    const [m, s] = await Promise.all([get(ref(db, 'scores/meta')), get(ref(db, `scores/students/${sid}`))]);
+    const meta = m.val() || {};
+    const items = (Array.isArray(meta.items) ? meta.items : Object.values(meta.items || {})).filter(Boolean);
+    const mine = s.val() || {};
+    const val = i => (typeof mine[i] === 'number' ? mine[i] : null);
+    const r = n => Math.round(n * 100) / 100;
+    const got = items.map((_, i) => val(i));
+    const any = got.some(v => v != null);
+    const sum = got.reduce((a, v) => a + (v ?? 0), 0);
+    const maxSum = items.reduce((a, it) => a + (Number(it.max) || 0), 0);
+    body.innerHTML = `
+      <p class="score-sub">${escapeHtml(meta.subject || '')}${meta.subject ? ' · ' : ''}${sid} (${classOf(sid)}반)</p>
+      ${any ? `<ul class="score-list">${items.map((it, i) => {
+        const v = got[i], max = Number(it.max) || 0;
+        return `<li><div class="score-row"><span>${escapeHtml(it.name)}</span>
+          <b>${v == null ? '<small>아직 입력 전</small>' : `${r(v)}<small> / ${max}</small>`}</b></div>
+          <div class="score-bar" aria-hidden="true"><i style="width:${v == null || !max ? 0 : Math.min(100, v / max * 100)}%"></i></div></li>`;
+      }).join('')}</ul>
+      <div class="score-total"><span>합계</span><b>${r(sum)}<small> / ${maxSum}</small></b></div>`
+      : '<p class="score-empty">아직 입력된 점수가 없어요.</p>'}
+      <p class="small muted" style="margin-top:12px">점수가 이상하면 선생님께 말씀해 주세요.</p>`;
+  } catch (e) {
+    console.error(e);
+    body.innerHTML = '<p class="score-empty">점수를 불러오지 못했어요. 선생님이 점수를 아직 공개하지 않았거나 인터넷 연결이 끊겼을 수 있어요.</p>';
+  }
+}
+document.querySelectorAll('[data-score-btn]').forEach(b => b.addEventListener('click', openScores));
+$('scoreClose').addEventListener('click', () => $('scoreDlg').close());
 
 async function forceLogout(message) {
   await logout();

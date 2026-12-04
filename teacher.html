@@ -74,6 +74,7 @@
     <button role="tab" id="tabDash" aria-selected="true" aria-controls="dashView">대시보드</button>
     <button role="tab" id="tabRoster" aria-selected="false" aria-controls="rosterView">명단 관리</button>
     <button role="tab" id="tabResults" aria-selected="false" aria-controls="resultsView">결과 보기</button>
+    <button role="tab" id="tabScores" aria-selected="false" aria-controls="scoresView">점수 관리</button>
   </div>
 
   <section id="dashView" role="tabpanel" aria-labelledby="tabDash">
@@ -150,7 +151,55 @@
       </div>
     </div>
   </section>
+
+  <section id="scoresView" role="tabpanel" aria-labelledby="tabScores" hidden>
+    <div class="scores-layout">
+      <div class="panel sc-side">
+        <h2>평가 항목</h2>
+        <p class="sub small">NEIS ‘수행평가 파일일괄등록’ 양식 CSV를 불러오면 항목과 점수가 한 번에 들어가요. 학생 이름은 저장하지 않아요.</p>
+        <div class="sc-file">
+          <button type="button" class="btn-primary" id="scImportBtn">양식 CSV 불러오기</button>
+          <button type="button" id="scExportBtn">CSV 내보내기</button>
+          <input type="file" id="scFile" accept=".csv,text/csv" hidden>
+        </div>
+        <p class="small muted" id="scTemplate"></p>
+        <div class="field">
+          <label class="field-label" for="scSubject">과목</label>
+          <input type="text" id="scSubject" maxlength="60" placeholder="예: 슬기로운 디지털 생활">
+        </div>
+        <ol class="sc-items" id="scItems"></ol>
+        <div class="sc-items-foot">
+          <button type="button" class="btn-sm" id="scAddItem">+ 항목 추가</button>
+          <span class="small muted" id="scItemSum"></span>
+        </div>
+        <div class="add-block sc-publish">
+          <h3>학생에게 공개</h3>
+          <label class="tool check"><input type="checkbox" id="scPublish"> 학생 대기 화면에 ‘나의 수행평가 점수 확인하기’ 버튼 보이기</label>
+          <span class="badge" id="scPublishState"></span>
+          <p class="small muted">학생은 자기 점수만 볼 수 있어요. 평가가 진행 중인 반에서는 버튼이 보이지 않아요.</p>
+        </div>
+      </div>
+      <div class="panel sc-main">
+        <div class="toolbar">
+          <label class="tool"><span>반</span><select id="scClass"><option value="">전체</option></select></label>
+          <span class="small muted" id="scCount"></span>
+          <span class="small muted">칸에 점수를 넣으면 바로 저장돼요 · Enter: 다음 학생</span>
+        </div>
+        <div id="scTable"></div>
+      </div>
+    </div>
+  </section>
 </div>
+
+<!-- 점수 양식 가져오기 확인 -->
+<dialog class="modal sc-import" id="scImport" aria-labelledby="scImportTitle">
+  <div class="modal-head"><h2 id="scImportTitle">양식 CSV 불러오기</h2></div>
+  <div class="modal-body" id="scImportBody"></div>
+  <div class="modal-foot">
+    <button type="button" class="btn-text" id="scImportCancel">취소</button>
+    <button type="button" class="btn-primary" id="scImportOk">불러오기</button>
+  </div>
+</dialog>
 
 <!-- 학생 상세 -->
 <dialog class="modal detail" id="detail" aria-labelledby="detailTitle">
